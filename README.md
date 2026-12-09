@@ -35,23 +35,9 @@ flowchart LR
 - **Accounts & Cards:** 3D interactive debit & Platinum credit card management (`4...` PAN, BCrypt-hashed 4-digit PIN, daily limits, card activation/deactivation, credit bill settlement, soft account closure).
 - **Transfers, Filtering & Export:** Transactional internal transfers updating `sourceBalanceAfter` / `targetBalanceAfter`, month-grouped paginated history, Sent/Received filtering, copyable UUID `referenceId`, and CSV download.
 
-### Verified API Routes & Live Interface Previews
+### User Interface Gallery
 
-All 28 live REST checks below passed (`200 OK`, `0` failures) against a running local Spring Boot `4.0.0` instance (`http://localhost:8050`), paired with end-to-end UI captures from the React `19` frontend:
-
-![Gringotts 28 API Route Checks](Interface%20Images/API-Routes-Verification.png)
-
-<details>
-<summary><strong>Verified REST Endpoints & UI Screen Gallery (click to expand)</strong></summary>
-
-| Domain | Endpoints Verified (`200 OK`) |
-|---|---|
-| **Auth & Health** | `POST /api/users/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /health` |
-| **Users & Onboarding** | `GET /api/users/profile`, `GET /api/users/{id}`, `PUT /api/users/{id}`, `PUT /api/users/{id}/update` |
-| **Accounts** | `POST /api/accounts/{userId}`, `POST /api/accounts/{accountId}/deposit`, `GET /api/accounts/by-user/{userId}`, `DELETE /api/accounts/{id}` |
-| **Cards** | `POST /api/cards`, `POST /api/cards/credit`, `GET /api/cards/by-user/{userId}`, `PUT /api/cards/{cardId}/settings`, `PUT /api/cards/{cardId}/status?status=ACTIVE`, `POST /api/cards/deposit`, `POST /api/cards/pay` (Debit & Credit), `POST /api/cards/pay-bill` |
-| **Beneficiaries** | `POST /api/beneficiaries/add`, `GET /api/beneficiaries/{userId}`, `DELETE /api/beneficiaries/{id}` |
-| **Transactions & Export** | `POST /api/transactions/transfer`, `GET /api/transactions/history/{userId}?page=0&size=10`, `GET /api/transactions/search?userId={userId}&flow=SENT`, `GET /api/transactions/download?userId={userId}` (CSV) |
+Every screen below was captured directly from the live React `19` frontend running against the Spring Boot `4.0.0` backend:
 
 | Screen | Preview | Screen | Preview |
 |---|---|---|---|
@@ -62,8 +48,6 @@ All 28 live REST checks below passed (`200 OK`, `0` failures) against a running 
 | **Transaction Detail** | ![Transaction Detail](Interface%20Images/Transaction-Detail.png) | **Settings · Profile** | ![Settings Profile](Interface%20Images/Settings-Profile.png) |
 | **Settings · Cards** | ![Settings Cards](Interface%20Images/Settings-Cards.png) | **Settings · Account** | ![Settings Account](Interface%20Images/Settings-Account.png) |
 | **Settings · Beneficiaries** | ![Settings Beneficiaries](Interface%20Images/Settings-Beneficiaries.png) | **Home Summary** | ![Home](Interface%20Images/Home.png) |
-
-</details>
 
 ---
 
