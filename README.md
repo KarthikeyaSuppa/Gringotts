@@ -1,60 +1,117 @@
-# Gringotts Banking (local dev)
+# Gringotts — Wizarding-Themed Full-Stack Banking Application
 
-Quick notes to run the backend and frontend locally and troubleshoot the 'Network Error / Connection refused' you saw.
+A full-stack digital banking web application (*"Gringotts Wizarding Bank"*) built with **Java 21**, **Spring Boot 4.0.0**, **Spring Security + HS256 JWT**, **Spring Data JPA / MySQL**, and a **React 19 + Vite** glassmorphism SPA.
 
-## Backend (Spring Boot)
-1. Build and run (Windows PowerShell):
-
-```powershell
-cd <path-to-repo>/Gringotts
-# Build (uses bundled mvnw)
-.\mvnw.cmd -DskipTests package
-# Run the generated jar (replace the jar name if different)
-java -jar target\gringotts-banking-0.0.1-SNAPSHOT.jar
-```
-
-2. Config & ports
-- The backend reads `src/main/resources/application.properties`.
-- By default it includes `server.port=8050` and `app.frontend.origin=http://localhost:5173`.
-- To run on a different port or change allowed origin, update `application.properties` or pass `-Dserver.port=...` on the java command line.
-
-3. Troubleshooting connection refused / network errors
-- "Connection refused" means the backend process is not listening on port 8050 (or firewall blocks it).
-- Verify a process is listening:
-
-```powershell
-# list listeners on Windows
-netstat -ano | findstr 8050
-```
-
-- If nothing shows, the backend is not running. Start it (see step 1).
-- Check backend logs (the java process stdout) for errors at startup.
-
-4. CORS
-- The backend is configured to accept requests from `http://localhost:5173` via `app.frontend.origin`.
-- If you change the frontend port, update `app.frontend.origin` and restart the backend.
-
-5. Uploads folder
-- The backend will write uploaded profile images to the `uploads/` folder under the project working directory. The controller ensures the folder exists at runtime, but creating it manually avoids permission surprises.
-
-## Frontend (Vite + React)
-1. Run dev server:
-
-```powershell
-cd gringotts-frontend
-npm install
-npm run dev
-```
-
-2. Base API URL and token
-- The frontend `src/api.js` uses `VITE_API_BASE_URL` (env) or default `http://localhost:8050`.
-- Login stores the JWT in `localStorage.token`. The frontend attaches the token automatically to API requests.
-- If you get 401/403: ensure you logged in, `localStorage.getItem('token')` exists, and token hasn't expired.
-
-## Quick tests
-- After starting backend and frontend, open http://localhost:5173 and login.
-- Inspect DevTools > Network to verify requests to http://localhost:8050 succeed.
+![Gringotts Home Dashboard](Interface%20Images/Home.png)
 
 ---
 
+## Intent
 
+Built as an end-to-end full-stack engineering project to practice stateful transactional banking workflows—combining stateless JWT authentication, atomic `@Transactional` fund transfers with running balance snapshots, multi-account (`SAVINGS` / `CREDIT`) and debit/credit card lifecycles, beneficiary limits, filtered statement searches, and CSV statement exports.
+
+---
+
+## Architecture & Workflow
+
+```mermaid
+flowchart LR
+    UI[React 19 + React Router 7 SPA<br/>Axios Bearer JWT Client] -->|REST /api/*| SEC[Spring Security Filter Chain<br/>Stateless + JwtFilter + BCrypt]
+    SEC --> CTRL[Controllers<br/>Auth · User · Account · Card · Transaction · Beneficiary]
+    CTRL --> SVC[Transactional Services<br/>Account · Card · Transaction · Beneficiary]
+    SVC --> JPA[Spring Data JPA Repositories]
+    JPA --> DB[(MySQL 8.0+ · banking_db)]
+```
+
+### Core Modules
+
+| Layer | Key Components |
+|---|---|
+| **Backend (`src/main/java/com/gringotts/banking/`)** | `config/` (`SecurityConfig`, `JwtFilter`, `JwtUtil`, `WebConfig`), `user/` (`AuthController`, `UserController`, `UserService`, `User`), `account/` (`AccountController`, `AccountService`, `Account`), `card/` (`CardController`, `CardService`, `Card`, `CardResponse`), `transaction/` (`TransactionController`, `TransactionService`, `Transaction`, `TransactionType`), `beneficiary/` (`BeneficiaryController`, `BeneficiaryService`, `Beneficiary`), and `health/` (`HealthController`). |
+| **Frontend (`gringotts-frontend/src/`)** | `api.js` (Axios client with `401`/`403` auto-logout), `App.jsx` (`PrivateRoute` guards), `Login.jsx`, `Signup.jsx`, `UserDetails.jsx` (first-login onboarding + photo upload + auto-issued Debit card + one-time `tempPin` reveal), `Dashboard.jsx`, `Pay.jsx`, `Transactions.jsx` (filter + CSV download), `Cards.jsx` (3D flip card, Platinum Credit application, bill pay), and `Settings.jsx` (Profile, Card status, Account closure, Beneficiaries). |
+
+### Key Capabilities
+- **Authentication & Onboarding:** Password-complexity validated signup, username/email login, stateless HS256 JWT tokens, and first-login onboarding that creates a 12-digit `SAVINGS` account and initial `DEBIT` card.
+- **Accounts & Cards:** 3D interactive debit & Platinum credit card management (`4...` PAN, BCrypt-hashed 4-digit PIN, daily limits, card activation/deactivation, credit bill settlement, soft account closure).
+- **Transfers, Filtering & Export:** Transactional internal transfers updating `sourceBalanceAfter` / `targetBalanceAfter`, month-grouped paginated history, Sent/Received filtering, copyable UUID `referenceId`, and CSV download.
+
+### Interface Previews (`Interface Images/`)
+- [`Login.png`](Interface%20Images/Login.png) · [`Signup.png`](Interface%20Images/Signup.png) · [`Home.png`](Interface%20Images/Home.png)
+- [`Cards page 1.png`](Interface%20Images/Cards%20page%201.png) · [`Cards Page 2.png`](Interface%20Images/Cards%20Page%202.png) · [`Card Management.png`](Interface%20Images/Card%20Management.png)
+- [`Pay.png`](Interface%20Images/Pay.png) · [`Transaction History.png`](Interface%20Images/Transaction%20History.png) · [`Profile.png`](Interface%20Images/Profile.png)
+
+---
+
+## Requirements & Versions
+
+- **Backend:**
+  - **Java:** `21`
+  - **Spring Boot:** `4.0.0` (`spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa`, `spring-boot-starter-security`)
+  - **JWT:** `io.jsonwebtoken:jjwt-*` `0.11.5`
+  - **Database:** MySQL `8.0+` (`mysql-connector-j`)
+  - **Build:** Maven Wrapper `3.3.4` / Apache Maven `3.9.11` (`mvnw` / `mvnw.cmd`)
+- **Frontend (`gringotts-frontend/package.json`):**
+  - **Node.js:** `>= 20.19.0` (or `>= 22.12.0`)
+  - **Packages:** `react` `19.2.3`, `react-dom` `19.2.3`, `react-router-dom` `^7.10.1`, `axios` `^1.13.2`, `rolldown-vite` `7.2.5`, `eslint` `^9.39.1`
+
+---
+
+## How to Clone & Run
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/KarthikeyaSuppa/Gringotts.git
+   cd Gringotts
+   ```
+
+2. **Create the MySQL database**
+   ```sql
+   CREATE DATABASE banking_db;
+   ```
+
+3. **Configure environment variables**
+   `src/main/resources/application.properties` reads standard Spring overrides:
+   ```powershell
+   $env:SPRING_DATASOURCE_USERNAME = "your_mysql_user"
+   $env:SPRING_DATASOURCE_PASSWORD = "your_mysql_password"
+   $env:JWT_SECRET = "your_random_hex_or_32_byte_minimum_secret"
+   # Optional overrides:
+   # $env:SERVER_PORT = "8050"
+   # $env:APP_FRONTEND_ORIGIN = "http://localhost:5173"
+   ```
+
+4. **Start the Spring Boot backend**
+   ```powershell
+   # Development mode (port 8050)
+   .\mvnw.cmd spring-boot:run
+
+   # Or package & run the executable JAR (note exact artifact name):
+   .\mvnw.cmd -DskipTests package
+   java -jar target\banking-0.0.1-SNAPSHOT.jar
+   ```
+   *(On macOS/Linux, use `./mvnw`.)*
+
+5. **Start the React + Vite frontend**
+   ```powershell
+   cd gringotts-frontend
+   npm install
+   # Optional if backend URL differs from http://localhost:8050:
+   # $env:VITE_API_BASE_URL = "http://localhost:8050"
+   npm run dev
+   ```
+   Open `http://localhost:5173`.
+
+---
+
+## Version Changes & Evolution
+
+- **Dec 3, 2025:** Initial Spring Boot 4.0.0 backend (`User`, `Account`, `Card`, `Transaction`, JWT security).
+- **Dec 19, 2025:** Added React 19 + Vite frontend (`Login`, `Signup`, `UserDetails`, `Dashboard`), profile image uploads, and health controller.
+- **Jan 7–9, 2026:** Added card/transaction limits, running balance snapshots, fund transfer page (`Pay.jsx`), and filtered/CSV transaction history (`Transactions.jsx`).
+- **Jan 16–22, 2026:** Added Beneficiaries CRUD, Platinum Credit Cards & bill payments, 3D flip card (`Cards.jsx`), tabbed `Settings.jsx`, `TransactionDTO` refinements, and UI screenshots in `Interface Images/`.
+
+---
+
+## License
+
+Copyright (c) 2026 Karthikeya Suppa. **All Rights Reserved.** See [LICENSE](LICENSE) for details.

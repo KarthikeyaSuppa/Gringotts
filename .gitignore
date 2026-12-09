@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Build & Local Uploads ###
+bin/
+uploads/*
+!uploads/.gitkeep
+.env
+.env.*
